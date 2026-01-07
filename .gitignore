@@ -1,0 +1,28 @@
+# Environment
+.env
+.env.local
+
+# WordPress uploads and cache
+wp-content/uploads/
+wp-content/cache/
+wp-content/upgrade/
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Docker volumes (if local)
+mysql_data/
+redis_data/
+elasticsearch_data/
+wordpress_data/
