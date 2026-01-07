@@ -1,4 +1,3 @@
-import { SearchBar } from '@/components/search/SearchBar';
 import { ProductGrid } from '@/components/products/ProductGrid';
 
 export const metadata = {
@@ -9,13 +8,9 @@ export const metadata = {
 export default function OfertasPage() {
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-secondary-900 mb-8">
+      <h1 className="text-3xl font-bold text-secondary-900 mb-6">
         🔥 Ofertas Especiales
       </h1>
-
-      <div className="mb-8">
-        <SearchBar />
-      </div>
 
       <section>
         <ProductGrid limit={24} />

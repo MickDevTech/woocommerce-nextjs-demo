@@ -5,7 +5,6 @@ import { useQuery } from '@tanstack/react-query';
 import { searchProducts } from '@/lib/api/woocommerce';
 import { ProductCard } from '@/components/products/ProductCard';
 import { ProductCardSkeleton } from '@/components/products/ProductCardSkeleton';
-import { SearchBar } from '@/components/search/SearchBar';
 import { Suspense } from 'react';
 
 function SearchResults() {
@@ -71,11 +70,7 @@ function SearchResults() {
 export default function BuscarPage() {
   return (
     <div className="container mx-auto px-4 py-8">
-      <h1 className="text-3xl font-bold text-secondary-900 mb-8">Buscar Productos</h1>
-      
-      <div className="mb-8">
-        <SearchBar />
-      </div>
+      <h1 className="text-3xl font-bold text-secondary-900 mb-6">Resultados de Búsqueda</h1>
 
       <Suspense fallback={
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

@@ -1,26 +1,33 @@
 'use client';
 
 import Link from 'next/link';
-import { Search, Menu, X } from 'lucide-react';
+import { Menu, X, Search } from 'lucide-react';
 import { useState } from 'react';
+import { InstantSearch } from '@/components/search/InstantSearch';
 
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   return (
     <header className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-50">
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center space-x-2">
+        <div className="flex items-center justify-between h-16 gap-4">
+          <Link href="/" className="flex items-center space-x-2 flex-shrink-0">
             <span className="text-2xl font-bold text-primary-600">Ferretero</span>
           </Link>
 
-          <nav className="hidden md:flex items-center space-x-8">
+          {/* Desktop Search */}
+          <div className="hidden lg:block flex-1 max-w-xl mx-4">
+            <InstantSearch placeholder="Buscar herramientas, materiales..." />
+          </div>
+
+          <nav className="hidden md:flex items-center space-x-6">
             <Link
-              href="/productos"
-              className="text-secondary-600 hover:text-primary-600 transition-colors"
+              href="/catalogo"
+              className="text-secondary-600 hover:text-primary-600 transition-colors font-medium"
             >
-              Productos
+              Catálogo
             </Link>
             <Link
               href="/categorias"
@@ -36,9 +43,11 @@ export function Header() {
             </Link>
           </nav>
 
-          <div className="flex items-center space-x-4">
+          <div className="flex items-center space-x-2">
+            {/* Mobile/Tablet Search Toggle */}
             <button
-              className="p-2 text-secondary-600 hover:text-primary-600 transition-colors"
+              className="lg:hidden p-2 text-secondary-600 hover:text-primary-600 transition-colors"
+              onClick={() => setIsSearchOpen(!isSearchOpen)}
               aria-label="Buscar"
             >
               <Search className="w-5 h-5" />
@@ -53,15 +62,23 @@ export function Header() {
           </div>
         </div>
 
+        {/* Mobile Search Bar */}
+        {isSearchOpen && (
+          <div className="lg:hidden py-3 border-t border-gray-100">
+            <InstantSearch placeholder="Buscar herramientas..." />
+          </div>
+        )}
+
+        {/* Mobile Menu */}
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-gray-100">
             <nav className="flex flex-col space-y-4">
               <Link
-                href="/productos"
-                className="text-secondary-600 hover:text-primary-600 transition-colors"
+                href="/catalogo"
+                className="text-secondary-600 hover:text-primary-600 transition-colors font-medium"
                 onClick={() => setIsMenuOpen(false)}
               >
-                Productos
+                Catálogo
               </Link>
               <Link
                 href="/categorias"

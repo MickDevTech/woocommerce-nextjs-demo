@@ -78,19 +78,25 @@ export async function getAttributeTerms(
 
 export async function searchProducts(
   query: string,
-  params?: { page?: number; per_page?: number }
-): Promise<{ products: Product[]; total: number }> {
+  params?: { page?: number; per_page?: number; category?: string; min_price?: number; max_price?: number }
+): Promise<{ products: Product[]; total: number; took_ms?: number }> {
   const queryParams = new URLSearchParams({
-    search: query,
+    q: query,
     page: String(params?.page || 1),
     per_page: String(params?.per_page || 12),
   });
 
-  const response = await fetch(`${getBaseUrl()}/api/products?${queryParams.toString()}`);
-  const result: ApiResponse<Product[]> = await response.json();
+  if (params?.category) queryParams.set('category', params.category);
+  if (params?.min_price) queryParams.set('min_price', String(params.min_price));
+  if (params?.max_price) queryParams.set('max_price', String(params.max_price));
+
+  // Usar endpoint de Elasticsearch para búsqueda fuzzy rápida
+  const response = await fetch(`${getBaseUrl()}/api/search?${queryParams.toString()}`);
+  const result = await response.json();
 
   return {
     products: result.data || [],
     total: result.meta?.total || 0,
+    took_ms: result.meta?.took_ms || 0,
   };
 }

@@ -1,75 +1,177 @@
-Plan de Desarrollo: MVP eCommerce Ferretero Headless
+# Plan de Desarrollo: MVP eCommerce Ferretero Headless
 
-Objetivo Técnico
-Construir una arquitectura desacoplada utilizando WooCommerce como motor de inventario (Backend) y Next.js como interfaz de alto rendimiento (Frontend), eliminando cuellos de botella de rendimiento mediante indexación NoSQL y almacenamiento optimizado de pedidos.
+## Objetivo Técnico
 
-Etapa 1: Infraestructura Dockerizada y Entorno Base
+Construir una arquitectura desacoplada utilizando **WooCommerce** como motor de inventario (Backend) y **Next.js** como interfaz de alto rendimiento (Frontend), eliminando cuellos de botella de rendimiento mediante indexación NoSQL y almacenamiento optimizado de pedidos.
 
-Objetivo: Establecer paridad total entre desarrollo local y producción mediante contenedores aislados.
+---
 
-Configuración de Servicios (Docker Compose):
-WordPress/WooCommerce: Imagen basada en PHP 8.3-fpm.
-Servidor Web: Nginx optimizado para FastCGI.
-Base de Datos: MySQL 8.0 o MariaDB.
-Caché: Redis para almacenamiento de objetos.
-Motor de Búsqueda: Nodo de Elasticsearch (v8.x).
+## Etapa 1: Infraestructura Dockerizada y Entorno Base ✅
 
-Configuración Post-Etapa (WordPress/WooCommerce):
-Ajuste de Recursos: Configurar WP_MEMORY_LIMIT a 512MB para soportar la indexación de catálogos densos.
-Permalinks: Configurar enlaces permanentes en modo post-name para compatibilidad con la REST API de WooCommerce.
+**Objetivo:** Establecer paridad total entre desarrollo local y producción mediante contenedores aislados.
 
-Etapa 2: Optimización de Datos y HPOS
+### Configuración de Servicios (Docker Compose)
+- ✅ WordPress/WooCommerce: PHP 8.3-fpm
+- ✅ Servidor Web: Nginx optimizado para FastCGI
+- ✅ Base de Datos: MySQL 8.0
+- ✅ Caché: Redis para almacenamiento de objetos
+- ✅ Motor de Búsqueda: Elasticsearch 8.x
 
-Objetivo: Preparar la base de datos para manejar miles de productos con atributos complejos sin degradar el rendimiento.
+### Configuración Completada
+- ✅ WP_MEMORY_LIMIT configurado a 1024MB
+- ✅ Permalinks en modo post-name
+- ✅ REST API habilitada
 
-Activación de HPOS: Migrar a High-Performance Order Storage para mover los pedidos a tablas dedicadas y normalizadas, reduciendo la carga en wp_postmeta.
+---
 
-Estructura de Atributos: Definir atributos técnicos (diámetro, voltaje, torque) como taxonomías globales para facilitar su indexación.
+## Etapa 2: Optimización de Datos y HPOS ✅
 
-Configuración Post-Etapa (WordPress/WooCommerce):
+**Objetivo:** Preparar la base de datos para manejar miles de productos con atributos complejos.
 
-Habilitar HPOS: En WooCommerce > Configuración > Avanzado > Características, activar el almacenamiento de pedidos de alto rendimiento.
-Tablas de Búsqueda: Ejecutar la regeneración de las Product Attributes Lookup Tables para acelerar las consultas SQL iniciales.
+### Implementaciones
+- ✅ HPOS (High-Performance Order Storage) habilitado
+- ✅ Atributos técnicos definidos como taxonomías globales:
+  - Voltaje, Amperaje, Potencia, Torque
+  - Material, Tipo de Rosca, Diámetro
+  - Longitud, Capacidad, Grado de Resistencia
+- ✅ Product Attributes Lookup Tables regeneradas
 
-Etapa 3: Búsqueda Ultra-Rápida con Elasticsearch
+---
 
-Objetivo: Sustituir la búsqueda nativa de MySQL (lenta en catálogos grandes) por un motor de búsqueda difusa e instantánea.
+## Etapa 3: Búsqueda Ultra-Rápida con Elasticsearch ✅
 
-Integración de ElasticPress: Configurar el puente entre WooCommerce y Elasticsearch.
-Indexación NoSQL: Mapear el catálogo ferretero a documentos JSON para evitar operaciones de JOIN masivas en la base de datos.
+**Objetivo:** Sustituir la búsqueda nativa de MySQL por un motor de búsqueda difusa e instantánea.
 
-Configuración Post-Etapa (WordPress/WooCommerce):
+### Implementaciones
+- ✅ Plugin `ferretero-attributes` para indexación personalizada
+- ✅ Índice `ferretero_products` en Elasticsearch con:
+  - Campos de texto analizados para búsqueda fuzzy
+  - Atributos técnicos como campos keyword para filtrado
+  - Stock y precios para ordenamiento
+- ✅ Búsqueda fuzzy con tolerancia a errores (fuzziness: 2)
+- ✅ Autocompletado con match_phrase_prefix
+- ✅ Wildcard search para coincidencias parciales
 
-Sincronización: Realizar el primer "index build" completo de productos y meta-datos.
-Fuzzy Search: Configurar niveles de tolerancia a errores ortográficos para mejorar la conversión.
+### API de Búsqueda
+```
+GET /api/search?q=sierra&voltaje=18V&material=Acero
+```
 
-Etapa 4: Capa API y Desacoplamiento (Headless)
+---
 
-Objetivo: Exponer la lógica de negocio mediante APIs rápidas y seguras para el consumo del frontend.
+## Etapa 4: Frontend Headless con Next.js ✅
 
-Endpoint Setup: Instalación de WPGraphQL y WooGraphQL para permitir consultas de datos estructurados en una sola petición (reduciendo latencia de red).
-Seguridad: Implementar JWT (JSON Web Tokens) para gestionar sesiones de usuario de forma stateless.
+**Objetivo:** Crear una SPA de alto rendimiento con experiencia de app nativa.
 
-Configuración Post-Etapa (WordPress/WooCommerce):
+### Implementaciones
+- ✅ Next.js 14 con App Router
+- ✅ TypeScript para tipado estricto
+- ✅ TailwindCSS para estilos
+- ✅ React Query para data fetching
 
-Desactivar Frontend Legacy: Implementar una redirección de todas las peticiones frontales hacia la URL de Next.js, manteniendo accesible únicamente /wp-admin y la API.
-WooCommerce REST API: Generar llaves de API (Consumer Key/Secret) con permisos de lectura/escritura para procesos de sincronización.
+### Páginas Implementadas
+| Ruta | Descripción |
+|------|-------------|
+| `/` | Home con productos destacados |
+| `/catalogo` | Catálogo con filtros técnicos |
+| `/productos` | Lista de productos con filtro por categoría |
+| `/producto/[slug]` | Detalle de producto |
+| `/categoria/[slug]` | Productos por categoría |
+| `/categorias` | Grid de categorías |
+| `/buscar` | Resultados de búsqueda |
+| `/ofertas` | Productos en oferta |
 
-Etapa 5: Frontend con Next.js y Performance
+### Componentes Principales
+- ✅ `InstantSearch`: Búsqueda con sugerencias en tiempo real
+- ✅ `TechnicalFilters`: Filtros de atributos técnicos
+- ✅ `ProductCardOptimized`: Cards con lazy loading
+- ✅ `Header`: Navegación con búsqueda unificada
 
-Objetivo: Crear una "Single Page Application" que ofrezca tiempos de carga instantáneos y experiencia de app nativa.
+---
 
-Arquitectura de Datos: Implementar Incremental Static Regeneration (ISR) para servir páginas de producto estáticas que se actualizan automáticamente al cambiar el stock en WooCommerce.
-UI de Búsqueda: Crear componentes de filtrado dinámico que consulten directamente a la API de búsqueda sin recargar la página.
+## Etapa 5: Simulación de Sincronización con ERP ✅
 
+**Objetivo:** Conectar el backend de WooCommerce con lógica de ERP (simulando Softland/SAP B1).
 
-Configuración Post-Etapa (WordPress/WooCommerce):
+### Implementaciones
 
-Caché de Objetos: Configurar Redis en el backend para acelerar la respuesta de la API GraphQL.
-Webhooks: Configurar webhooks en WooCommerce para disparar revalidaciones en Next.js cada vez que un producto sea actualizado o el inventario cambie.
+#### Sistema ERP Simulado (`erp-sync/`)
+- ✅ Base de datos SQLite para productos, stock y precios
+- ✅ Listas de precios B2B (GENERAL, CONTRATISTA, MAYORISTA, DISTRIBUIDOR, VIP)
+- ✅ Servidor Express para webhooks y API REST
+- ✅ Sincronización programada con cron
 
-Documentación de Referencia para Windsurf
-WooCommerce Docs: https://woocommerce.com/documentation/woocommerce/
+#### Sincronización de Stock
+```bash
+npm run sync:stock      # ERP → WooCommerce
+npm run erp:server      # Servidor de webhooks
+```
 
-WooCommerce REST API: https://woocommerce.github.io/woocommerce-rest-api-docs/
-WPGraphQL Docs: Para la integración de la capa de datos desacoplada.
+#### Webhooks Configurados
+- `order.created` → Reserva de inventario en ERP
+- `order.updated` → Actualización de estado
+
+#### Roles B2B en WordPress
+| Rol | Descuento |
+|-----|-----------|
+| customer | 0% |
+| contratista | 15% |
+| mayorista | 25% |
+| distribuidor | 35% |
+| vip | 10% |
+
+#### Revalidación ISR
+- ✅ Endpoint `/api/revalidate` para invalidar caché
+- ✅ Revalidación automática tras cambios de inventario
+
+---
+
+## Exclusiones del Alcance
+
+Según el plan original, se **ignora** por completo:
+- ❌ Carrito de compras
+- ❌ Proceso de checkout
+- ❌ Pagos y pasarelas
+- ❌ Envíos y logística
+- ❌ Perfiles de usuario
+- ❌ Autenticación de clientes
+
+---
+
+## Stack Tecnológico Final
+
+### Backend
+| Tecnología | Versión | Uso |
+|------------|---------|-----|
+| WordPress | 6.x | CMS y admin |
+| WooCommerce | 8.x | Gestión de productos |
+| Elasticsearch | 8.x | Motor de búsqueda |
+| Redis | 7.x | Cache de objetos |
+| MySQL | 8.0 | Base de datos |
+| Nginx | latest | Servidor web |
+
+### Frontend
+| Tecnología | Versión | Uso |
+|------------|---------|-----|
+| Next.js | 14.x | Framework React |
+| TypeScript | 5.x | Tipado estático |
+| TailwindCSS | 3.x | Estilos |
+| React Query | 5.x | Data fetching |
+| Lucide React | latest | Iconos |
+
+### ERP Sync
+| Tecnología | Uso |
+|------------|-----|
+| Node.js | Runtime |
+| Express | Servidor HTTP |
+| better-sqlite3 | Base de datos ERP |
+| node-cron | Sincronización programada |
+
+---
+
+## Documentación de Referencia
+
+- [WooCommerce REST API](https://woocommerce.github.io/woocommerce-rest-api-docs/)
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Elasticsearch Guide](https://www.elastic.co/guide/en/elasticsearch/reference/current/index.html)
+- [TailwindCSS](https://tailwindcss.com/docs)

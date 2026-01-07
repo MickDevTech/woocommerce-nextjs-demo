@@ -1,0 +1,25 @@
+{
+  "name": "ferretero-erp-sync",
+  "version": "1.0.0",
+  "description": "Simulación de sincronización ERP para Ferretero MVP (Softland/SAP B1)",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/index.js",
+    "sync:stock": "node src/sync-stock.js",
+    "sync:prices": "node src/sync-prices.js",
+    "erp:server": "node src/erp-server.js",
+    "test": "node src/test-integration.js"
+  },
+  "dependencies": {
+    "@woocommerce/woocommerce-rest-api": "^1.0.1",
+    "better-sqlite3": "^9.4.3",
+    "cron": "^3.1.6",
+    "dotenv": "^16.4.1",
+    "express": "^4.18.2",
+    "node-fetch": "^3.3.2"
+  },
+  "keywords": ["erp", "woocommerce", "sync", "softland", "sap"],
+  "author": "Ferretero MVP",
+  "license": "MIT"
+}

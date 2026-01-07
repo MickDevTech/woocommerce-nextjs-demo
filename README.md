@@ -1,148 +1,239 @@
 # Ferretero MVP - eCommerce Headless
 
-Arquitectura headless con **WooCommerce** (backend) y **Next.js** (frontend) para una ferretería en línea.
+Demo de arquitectura headless con **WooCommerce** (backend), **Next.js** (frontend) y **Elasticsearch** (búsqueda) para un catálogo de ferretería industrial.
 
-## Arquitectura
+## 🚀 Demo Rápido
 
-```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Next.js       │────▶│   WordPress     │────▶│   MySQL 8.0     │
-│   Frontend      │     │   WooCommerce   │     │                 │
-│   :3000         │     │   :80           │     │   :3306         │
-└─────────────────┘     └────────┬────────┘     └─────────────────┘
-                                 │
-                    ┌────────────┼────────────┐
-                    ▼            ▼            ▼
-             ┌──────────┐ ┌──────────┐ ┌──────────────┐
-             │  Redis   │ │  Nginx   │ │Elasticsearch │
-             │  :6379   │ │  :80     │ │   :9200      │
-             └──────────┘ └──────────┘ └──────────────┘
+```bash
+# 1. Levantar backend
+docker compose up -d
+
+# 2. Iniciar frontend
+cd frontend && npm install && npm run dev
+
+# 3. (Opcional) Iniciar servidor ERP
+cd erp-sync && npm install && npm run erp:server
 ```
 
-## Requisitos
+**URLs:**
+- Frontend: http://localhost:3000
+- WordPress Admin: http://localhost:8000/wp-admin (admin / admin123)
+- ERP Server: http://localhost:3001
+
+---
+
+## 📋 Requisitos
 
 - Docker & Docker Compose
-- Node.js 18+ (para desarrollo local del frontend)
+- Node.js 18+
+- ~4GB RAM disponible para los contenedores
 
-## Inicio Rápido
+---
 
-### 1. Configurar variables de entorno
+## 🏗️ Arquitectura
 
-```bash
-cp .env.example .env
-# Editar .env con tus valores
+Ver [ARCHITECTURE.md](./ARCHITECTURE.md) para el diagrama completo.
+
+```
+┌─────────────┐     ┌─────────────┐     ┌─────────────┐
+│  Next.js    │────▶│  WordPress  │────▶│   MySQL     │
+│  Frontend   │     │ WooCommerce │     │   8.0       │
+│  :3000      │     │   :8000     │     │   :3306     │
+└──────┬──────┘     └──────┬──────┘     └─────────────┘
+       │                   │
+       │            ┌──────┴──────┐
+       │            ▼             ▼
+       │     ┌──────────┐  ┌──────────┐
+       └────▶│  Redis   │  │Elastic   │
+             │  :6379   │  │  :9200   │
+             └──────────┘  └──────────┘
+                                │
+                          ┌─────┴─────┐
+                          │ ERP Sync  │
+                          │  :3001    │
+                          └───────────┘
 ```
 
-### 2. Levantar backend (WordPress + WooCommerce)
+---
 
-```bash
-docker compose up -d
-```
-
-### 3. Inicializar WordPress y WooCommerce
-
-```bash
-# Esperar a que los servicios estén listos (~30 segundos)
-docker compose run --rm wpcli sh /scripts/init-wordpress.sh
-```
-
-### 4. Configurar Elasticsearch (opcional)
-
-```bash
-docker compose run --rm wpcli sh /scripts/setup-elasticsearch.sh
-```
-
-### 5. Iniciar frontend
-
-```bash
-cd frontend
-cp .env.local.example .env.local
-# Editar .env.local con las API keys generadas
-npm install
-npm run dev
-```
-
-## URLs de Acceso
-
-| Servicio | URL |
-|----------|-----|
-| Frontend Next.js | http://localhost:3000 |
-| WordPress Admin | http://localhost/wp-admin |
-| REST API | http://localhost/wp-json/wc/v3/ |
-| GraphQL | http://localhost/graphql |
-| Elasticsearch | http://localhost:9200 |
-
-## Credenciales por Defecto
-
-- **WordPress Admin**: admin / admin123
-- **MySQL**: wpuser / wppassword
-
-## Estructura del Proyecto
+## 📁 Estructura del Proyecto
 
 ```
 .
-├── config/
-│   ├── mysql/          # Configuración MySQL
-│   ├── nginx/          # Configuración Nginx
-│   └── wordpress/      # Dockerfile y wp-config.php
-├── frontend/           # Aplicación Next.js
+├── frontend/                 # Next.js 14 App
 │   ├── src/
-│   │   ├── app/        # App Router pages
-│   │   ├── components/ # Componentes React
-│   │   ├── lib/        # Utilidades y API clients
-│   │   └── types/      # TypeScript types
+│   │   ├── app/              # Pages (App Router)
+│   │   │   ├── api/          # API Routes
+│   │   │   │   ├── search/   # Elasticsearch search
+│   │   │   │   ├── products/ # WooCommerce proxy
+│   │   │   │   └── revalidate/
+│   │   │   ├── catalogo/     # Catálogo con filtros
+│   │   │   ├── categoria/    # Categorías dinámicas
+│   │   │   ├── producto/     # Detalle de producto
+│   │   │   └── ...
+│   │   ├── components/
+│   │   │   ├── search/       # InstantSearch, TechnicalFilters
+│   │   │   ├── products/     # ProductCard, ProductGrid
+│   │   │   └── layout/       # Header, Footer
+│   │   └── lib/
+│   │       └── api/          # WooCommerce & Search clients
 │   └── package.json
-├── scripts/            # Scripts de inicialización
+│
+├── erp-sync/                 # Simulación ERP (Node.js)
+│   ├── src/
+│   │   ├── erp-database.js   # SQLite database
+│   │   ├── erp-server.js     # Express webhooks
+│   │   ├── sync-stock.js     # Stock synchronization
+│   │   └── b2b-pricing.js    # B2B price lists
+│   └── package.json
+│
+├── wp-content/plugins/
+│   ├── ferretero-attributes/ # Custom ES indexing
+│   └── ferretero-b2b-pricing/# B2B roles & prices
+│
+├── config/                   # Docker configs
+├── scripts/                  # Init scripts
 ├── docker-compose.yml
-└── README.md
+├── ARCHITECTURE.md           # Diagrama de arquitectura
+└── ecommerce-plan.md         # Plan de desarrollo
 ```
 
-## Características Implementadas
+---
 
-### Backend (WooCommerce)
-- [x] HPOS (High-Performance Order Storage) habilitado
-- [x] Redis Object Cache configurado
-- [x] Atributos técnicos para productos ferreteros
-- [x] REST API y GraphQL listos
-- [x] Elasticsearch integrado via ElasticPress
+## ✨ Características
 
 ### Frontend (Next.js)
-- [x] App Router con TypeScript
-- [x] ISR (Incremental Static Regeneration)
-- [x] TailwindCSS para estilos
-- [x] React Query para data fetching
-- [x] Componentes de productos y búsqueda
-- [x] Tipos TypeScript para WooCommerce
+- ✅ Búsqueda instantánea con sugerencias
+- ✅ Filtros técnicos (voltaje, material, diámetro...)
+- ✅ Fuzzy search (tolerante a errores)
+- ✅ Lazy loading de imágenes
+- ✅ Responsive design
+- ✅ ISR para revalidación de caché
 
-## Comandos Útiles
+### Backend (WooCommerce)
+- ✅ 104 productos de prueba
+- ✅ 15+ categorías ferreteras
+- ✅ HPOS habilitado
+- ✅ Redis Object Cache
+- ✅ REST API configurada
+
+### Elasticsearch
+- ✅ Índice optimizado para ferretería
+- ✅ Búsqueda fuzzy con fuzziness: 2
+- ✅ Filtros por atributos técnicos
+- ✅ Autocompletado
+
+### ERP Sync
+- ✅ Base de datos SQLite simulada
+- ✅ Sincronización de stock
+- ✅ Listas de precios B2B
+- ✅ Webhooks para pedidos
+- ✅ Roles: contratista, mayorista, distribuidor, vip
+
+---
+
+## 🔧 Comandos
+
+### Docker (Backend)
 
 ```bash
+# Iniciar servicios
+docker compose up -d
+
 # Ver logs
 docker compose logs -f wordpress
 
-# Acceder a WP-CLI
-docker compose run --rm wpcli wp plugin list
+# Reiniciar WordPress
+docker restart ferretero_wordpress
 
-# Reconstruir contenedores
-docker compose up -d --build
+# WP-CLI
+docker exec ferretero_wordpress wp plugin list --allow-root
 
 # Detener todo
 docker compose down
-
-# Limpiar volúmenes (CUIDADO: borra datos)
-docker compose down -v
 ```
 
-## Próximos Pasos (según el plan)
+### Frontend
 
-1. Instalar WooGraphQL manualmente desde WordPress admin
-2. Configurar ElasticPress en WooCommerce > ElasticPress
-3. Ejecutar indexación: `wp elasticpress index --setup`
-4. Configurar webhooks para revalidación ISR
-5. Implementar filtros dinámicos en el frontend
+```bash
+cd frontend
 
-## Notas Técnicas
+# Desarrollo
+npm run dev
 
-- **Sin lógica de pagos/envíos**: Según el plan, se ignora por completo
-- **Prioridad en atributos complejos**: Estructura preparada para diámetro, voltaje, torque, etc.
-- **Velocidad de respuesta**: Redis + Elasticsearch + ISR optimizan las consultas
+# Build producción
+npm run build && npm start
+```
+
+### ERP Sync
+
+```bash
+cd erp-sync
+
+# Servidor de webhooks
+npm run erp:server
+
+# Sincronizar stock
+npm run sync:stock
+
+# Ver precios B2B
+node src/b2b-pricing.js
+
+# Cargar datos de prueba
+node src/seed-data.js mock
+```
+
+---
+
+## 🌐 URLs y Endpoints
+
+### Frontend
+| URL | Descripción |
+|-----|-------------|
+| http://localhost:3000 | Home |
+| http://localhost:3000/catalogo | Catálogo con filtros |
+| http://localhost:3000/categoria/tornillos | Categoría por slug |
+| http://localhost:3000/productos?category=123 | Productos filtrados |
+| http://localhost:3000/producto/[slug] | Detalle producto |
+
+### APIs
+| Endpoint | Descripción |
+|----------|-------------|
+| `/api/search?q=sierra` | Búsqueda Elasticsearch |
+| `/api/products?category=123` | Productos WooCommerce |
+| `/api/categories` | Lista de categorías |
+| `/api/revalidate?path=/catalogo` | Revalidar ISR |
+
+### ERP Server
+| Endpoint | Descripción |
+|----------|-------------|
+| `GET /health` | Health check |
+| `GET /api/products` | Productos en ERP |
+| `POST /webhook/order-created` | Webhook de pedidos |
+| `POST /api/simulate/stock-change` | Simular cambio stock |
+
+---
+
+## 🔑 Credenciales
+
+| Servicio | Usuario | Contraseña |
+|----------|---------|------------|
+| WordPress Admin | admin | admin123 |
+| MySQL | wpuser | wppassword |
+
+---
+
+## 📝 Notas Importantes
+
+1. **Sin checkout**: Este demo NO incluye carrito, pagos ni envíos
+2. **Datos de prueba**: Los productos son generados automáticamente
+3. **ERP simulado**: El módulo erp-sync simula integración con Softland/SAP
+4. **Plugin B2B**: Actualmente desactivado por conflictos de memoria
+
+---
+
+## 📚 Documentación Adicional
+
+- [Plan de Desarrollo](./ecommerce-plan.md) - Etapas y objetivos
+- [Arquitectura](./ARCHITECTURE.md) - Diagramas técnicos
+- [ERP Sync README](./erp-sync/README.md) - Documentación del módulo ERP
